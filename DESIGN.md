@@ -181,6 +181,9 @@ Shipped:
 - `HttpManifestSource` — polls a manifest URL. Works with any static host:
   S3, GitHub Releases, a plain web server. **The default for most users.**
   Polls with jitter so a fleet doesn't update in lockstep.
+- `S3PresignedSource` (`pip install unoq-ota[s3]`) — polls `s3://bucket/key`.
+  Mints a short-lived GET URL on every fetch from the standard AWS credential
+  chain, so a unit file never has to hold a URL that expires.
 
 Optional extra (`pip install unoq-ota[aws]`):
 
@@ -285,8 +288,9 @@ fails its health check produces an infinite flash–rollback–reoffer loop that
 keeps the device dead and burns flash endurance.
 
 `ROLLED_BACK` is terminal for that version. The source must not re-offer a
-poisoned version; `HttpManifestSource` and `AwsIotJobsSource` both consult the
-list locally, so this holds even if the server keeps advertising it.
+poisoned version; `HttpManifestSource`, `S3PresignedSource`, and
+`AwsIotJobsSource` all consult the list locally, so this holds even if the
+server keeps advertising it.
 
 ### On-disk state
 
