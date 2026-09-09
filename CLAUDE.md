@@ -24,6 +24,8 @@ unknown.
 | Area | State |
 |------|--------|
 | MCU signed HTTP/local OTA | Implemented; Wi-Fi pull proven on hardware |
+| S3 source (`--source s3`) | Implemented; mints GET URLs at fetch time. Not yet hardware-proven |
+| systemd poller | Bench-proven: stock unit + drop-in, unattended coupled cycles, replay refusal |
 | systemd poller | Bench-proven: stock unit + drop-in, unattended coupled cycles, replay refusal |
 | Router-stop guard | Bench-proven after the irreversible-stop fix; dependents restored |
 | Boot reconciler | Implemented; mid-erase brick + **systemd** boot recovery proven |
@@ -34,7 +36,7 @@ unknown.
 | AWS IoT Jobs | **Not shipped.** `pip extra` and DESIGN.md describe it; there is no module. Do not add it unless asked |
 | Agent self-update / rootfs / Zephyr core | Out of scope forever as currently designed |
 
-314 tests passing (`python3 -m pytest tests/ -q`).
+341 tests passing (`python3 -m pytest tests/ -q`).
 
 ## Commands
 
@@ -79,7 +81,7 @@ unoq_ota/
   events.py       journal.ndjson + best-effort POST
   state.py        fsync + atomic rename; default /var/lib/unoq-ota
   health/version_report.py   TCP 127.0.0.1:7500, not arduino-app-cli monitor
-  sources/        local, http_manifest, reporting wrapper
+  sources/        local, http_manifest, s3_presigned, reporting wrapper
   gates/always.py
 systemd/          reconcile (mandatory) + poller (needs drop-in for flags)
 tools/            keygen, sign-artifact, bench-http
@@ -164,9 +166,10 @@ optional unit restart/is-active. Any failure rolls **host then MCU**. Omit
 Prefer generic mechanisms that any integrator can use. Do not special-case a
 deployment.
 
-1. **Hardware-prove `host_payload`.** Sign a tiny tar.gz with a sketch,
-   apply with `--host-dir` / `--host-unit`, confirm rollback of **both** on
-   a forced host-health failure.
+1. **Rewire the bench poller to `--source s3`.** Sign the manifest with
+   `s3://` artifact URLs, put GetObject credentials on the device (never a
+   presigned URL in the unit file), confirm one cycle. Then re-run LTE-only
+   (`wlan0` down) and a forced health-failure rollback over cellular.
 2. Bench hygiene: the root poller owns `state.json`, so non-root runs now
    fail with a clear `StateError`. Decide whether the agent should chown or
    the operator should.
